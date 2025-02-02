@@ -26,6 +26,8 @@ func Calculate(board []string) bool {
 					}
 				}
 				return false
+			} else if board[i][j] < '0' || board[i][j] > '9' {
+				return false
 			}
 		}
 	}
