@@ -4,15 +4,6 @@ import "fmt"
 
 const (
 	v_clear = 0      // 0000 0000 0000 0000
-	v_1     = 1 << 0 // 0000 0000 0000 0001		может быть 1
-	v_2     = 1 << 1 // 0000 0000 0000 0010		может быть 2
-	v_3     = 1 << 2 // 0000 0000 0000 0100		может быть 3
-	v_4     = 1 << 3 // 0000 0000 0000 1000		может быть 4
-	v_5     = 1 << 4 // 0000 0000 0001 0000		может быть 5
-	v_6     = 1 << 5 // 0000 0000 0010 0000		может быть 6
-	v_7     = 1 << 6 // 0000 0000 0100 0000		может быть 7
-	v_8     = 1 << 7 // 0000 0000 1000 0000		может быть 8
-	v_9     = 1 << 8 // 0000 0001 0000 0000		может быть 9
 	v_ok    = 1 << 9 // 0000 0010 0000 0000		число для ечейки уже найдено
 	v_all   = 511    // 0000 0001 1111 1111		все биты вариантов
 )
@@ -27,10 +18,9 @@ func main() {
 		return
 	}
 
-	for maybeCollapse := false; maybeCollapse; {
+	for maybeCollapse := true; maybeCollapse; {
 		maybeCollapse = false
 
-		// проходим по сетке
 		for y := uint8(0); y < 9; y++ {
 			for x := uint8(0); x < 9; x++ {
 
@@ -40,18 +30,9 @@ func main() {
 					// если нету бита v_ok значит не готов
 
 					// можеть быть иф елсе не понадобится и можно оставить только строчки ремувоф
-
-					if isSingleVariant(field[x][y]) {
-						// если остался один вариант
-
-						field[x][y] |= v_ok // поставим бит v_ok, теперь готов
-					} else {
-						// иначе удалим из текущей клетки варианты которые уже есть
-
-						maybeCollapse = removeVariantInRow(&field, x, y) || maybeCollapse // compleate
-						maybeCollapse = removeVariantInCol(&field, x, y) || maybeCollapse // compleate
-						maybeCollapse = removeVariantInBox(&field, x, y) || maybeCollapse // compleate
-					}
+					maybeCollapse = removeVariantInRow(&field, x, y) || maybeCollapse // compleate
+					maybeCollapse = removeVariantInCol(&field, x, y) || maybeCollapse // compleate
+					maybeCollapse = removeVariantInBox(&field, x, y) || maybeCollapse // compleate
 				}
 
 				// отдельно так как после removeVariant может стать не валидным
@@ -74,12 +55,6 @@ func main() {
 
 // __________________________________________________________________________SUB-FUNCTIONS
 
-// удаляет найденый вариант ячейки во всей строке кроме самой ячейки
-// Параметры:
-//
-//	field: адрес поля судоку
-//	x: текст
-//	y: текст
 func removeVariantInRow(field *[9][9]uint16, x, y uint8) bool {
 	maybeCollapse := false
 
@@ -111,33 +86,22 @@ func removeVariantInRow(field *[9][9]uint16, x, y uint8) bool {
 // ______________________________________________________________________________________|
 //                                                                                       |
 
-// удаляет найденый вариант ячейки во всей колнке кроме самой ячейки
-// Параметры:
-//
-//	field: поле судоку
-//	x: текст
-//	y: текст
 func removeVariantInCol(field *[9][9]uint16, x, y uint8) bool {
 	maybeCollapse := false
 
 	for i := uint8(0); i < 9; i++ {
 		if i == y {
-			// пропустить если это текущая ячейка
 			continue
 		}
 
 		if (*field)[x][i]&v_ok == v_ok {
-			// если проверяемая ячейка готова
-
 			// удалить из текущей ячейки вариант проверяемой ячейки
 			(*field)[x][y] &= ^((*field)[x][i] & v_all)
 		}
 	}
 
 	if isSingleVariant((*field)[x][y]) {
-		// если остался один вариант
-
-		(*field)[x][y] |= v_ok // поставим бит v_ok, теперь ячейка определена
+		(*field)[x][y] |= v_ok
 		maybeCollapse = true
 	}
 
@@ -148,12 +112,6 @@ func removeVariantInCol(field *[9][9]uint16, x, y uint8) bool {
 // ______________________________________________________________________________________|
 //                                                                                       |
 
-// удаляет найденый вариант ячейки во всей строке кроме самой ячейки
-// Параметры:
-//
-//	field: поле судоку
-//	x: текст
-//	y: текст
 func removeVariantInBox(field *[9][9]uint16, x, y uint8) bool {
 	maybeCollapse := false
 	startX := (x / 3) * 3
@@ -164,14 +122,10 @@ func removeVariantInBox(field *[9][9]uint16, x, y uint8) bool {
 		checkY := startY + i/3
 
 		if checkX == x && checkY == y {
-			// пропустить если это текущая ячейка
 			continue
 		}
 
 		if (*field)[checkX][checkY]&v_ok == v_ok {
-			// если проверяемая ячейка готова
-
-			// удалить из текущей ячейки вариант проверяемой ячейки
 			(*field)[x][y] &= ^((*field)[checkX][checkY] & v_all)
 		}
 	}
@@ -248,15 +202,12 @@ func getField(field *[9][9]uint16) bool {
 // _________________________________________________________________________________FOR ME
 
 func printField(field [9][9]uint16) {
-	fmt.Println(field[0])
-	fmt.Println(field[1])
-	fmt.Println(field[2])
-	fmt.Println(field[3])
-	fmt.Println(field[4])
-	fmt.Println(field[5])
-	fmt.Println(field[6])
-	fmt.Println(field[7])
-	fmt.Println(field[8])
+	for i := 0; i < 9; i++ {
+		for j := 0; j < 9; j++ {
+			fmt.Printf("%03d ", field[j][i])
+		}
+		fmt.Println()
+	}
 }
 
 //                                                                                       |
