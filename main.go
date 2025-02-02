@@ -27,8 +27,8 @@ func main() {
 		return
 	}
 
-	for collapseExist := false; collapseExist; {
-		collapseExist = false
+	for maybeCollapse := false; maybeCollapse; {
+		maybeCollapse = false
 
 		// проходим по сетке
 		for y := uint8(0); y < 9; y++ {
@@ -38,18 +38,21 @@ func main() {
 				if field[x][y]&v_ok != v_ok {
 					// если нету бита v_ok значит не готов
 
+					// можеть быть иф елсе не понадобится и можно оставить только строчки ремувоф
+
 					if isSingleVariant(field[x][y]) {
 						// если остался один вариант
 
-						field[x][y] |= v_ok // поставим бит v_ok
+						field[x][y] |= v_ok // поставим бит v_ok, теперь готов
 					} else {
-						// иначе удалим из текущей клетки варианты которые не подходят
+						// иначе удалим из текущей клетки варианты которые уже есть
 
-						collapseExist = removeVariantInRow(&field, x, y) || collapseExist
-						collapseExist = removeVariantInCol(&field, x, y) || collapseExist
-						collapseExist = removeVariantInBox(&field, x, y) || collapseExist
+						maybeCollapse = removeVariantInRow(&field, x, y) || maybeCollapse // compleate
+						maybeCollapse = removeVariantInCol(&field, x, y) || maybeCollapse // to do
+						maybeCollapse = removeVariantInBox(&field, x, y) || maybeCollapse // to do
 					}
-				} else if (field[x][y] & v_all) == v_clear {
+				}
+				if (field[x][y] & v_all) == v_clear {
 					// если в битах вариантов стало чисто значит
 					// сюда не подходит ни одно число, следовательно решения нету
 
@@ -73,18 +76,30 @@ func main() {
 //	x: текст
 //	y: текст
 func removeVariantInRow(field *[9][9]uint16, x, y uint8) bool {
-	collapseExist := false
+	maybeCollapse := false
 
 	for i := uint8(0); i < 9; i++ {
-		if i != x { // чтобы не убрать бит из найденой ячейки
-			(*field)[i][y] &= ^((*field)[x][y] & v_all)
-			if isSingleVariant((*field)[i][y]) {
-				collapseExist = true
-			}
+		if i == x {
+			// пропустить если это текущая ячейка
+			continue
+		}
+
+		if (*field)[x][i]&v_ok == v_ok {
+			// если проверяемая ячейка готова
+
+			// удалить из текущей ячейки вариант проверяемой ячейки
+			(*field)[x][y] &= ^((*field)[x][i] & v_all)
 		}
 	}
 
-	return collapseExist
+	if isSingleVariant((*field)[x][y]) {
+		// если остался один вариант
+
+		(*field)[x][y] |= v_ok // поставим бит v_ok, теперь ячейка определена
+		maybeCollapse = true
+	}
+
+	return maybeCollapse
 }
 
 //                                                                                       |
@@ -98,7 +113,7 @@ func removeVariantInRow(field *[9][9]uint16, x, y uint8) bool {
 //	x: координата X ячейки найденого варианта
 //	y: координата Y ячейки найденого варианта
 func removeVariantInCol(field *[9][9]uint16, x, y uint8) bool {
-	collapseExist := false
+	maybeCollapse := false
 
 	for i := uint8(0); i < 9; i++ {
 		if i != y { // чтобы не убрать бит из найденой ячейки
@@ -115,12 +130,12 @@ func removeVariantInCol(field *[9][9]uint16, x, y uint8) bool {
 			// результат       0000 0010 0100 0000 в field[x][i] уберётся вариант 3 так как он есть в field[x][y]
 			(*field)[x][i] &= ^((*field)[x][y] & v_all) // по горизонтали, так как изменяется только строка
 			if isSingleVariant((*field)[i][y]) {
-				collapseExist = true
+				maybeCollapse = true
 			}
 		}
 	}
 
-	return collapseExist
+	return maybeCollapse
 }
 
 //                                                                                       |
@@ -134,18 +149,18 @@ func removeVariantInCol(field *[9][9]uint16, x, y uint8) bool {
 //	x: координата X ячейки найденого варианта
 //	y: координата Y ячейки найденого варианта
 func removeVariantInBox(field *[9][9]uint16, x, y uint8) bool {
-	collapseExist := false
+	maybeCollapse := false
 
 	for i := uint8(0); i < 9; i++ {
 		if i != x { // чтобы не убрать бит из найденой ячейки
 			(*field)[i][y] &= ^((*field)[x][y] & v_all)
 			if isSingleVariant((*field)[i][y]) {
-				collapseExist = true
+				maybeCollapse = true
 			}
 		}
 	}
 
-	return collapseExist
+	return maybeCollapse
 }
 
 //                                                                                       |
@@ -217,7 +232,7 @@ func printHumanVariant(field [9][9]uint16) {
 			if x%3 == 0 && x > 0 {
 				fmt.Print("| ")
 			}
-			if field[y][x] != v_all {
+			if isSingleVariant(field[y][x]) {
 				for i := 0; i < 9; i++ {
 					if field[y][x]&1 == 1 {
 						fmt.Printf("%d ", i+1)
