@@ -30,37 +30,38 @@ func main() {
 	for collapseExist := false; collapseExist; {
 		collapseExist = false
 
-		// проходим по сетке и ищем единичные варианты
+		// проходим по сетке
 		for y := uint8(0); y < 9; y++ {
 			for x := uint8(0); x < 9; x++ {
-				if field[x][y]&v_ok == v_ok {
-					collapseExist = removeVariantInRow(&field, x, y) || collapseExist
-					collapseExist = removeVariantInCol(&field, x, y) || collapseExist
-					collapseExist = removeVariantInBox(&field, x, y) || collapseExist
-					continue
+				// проверяем только незаконченные клетки и те в которых не осталось вариантов
+
+				if field[x][y]&v_ok != v_ok {
+					// если нету бита v_ok значит не готов
+
+					if isSingleVariant(field[x][y]) {
+						// если остался один вариант
+
+						field[x][y] |= v_ok // поставим бит v_ok
+					} else {
+						// иначе удалим из текущей клетки варианты которые не подходят
+
+						collapseExist = removeVariantInRow(&field, x, y) || collapseExist
+						collapseExist = removeVariantInCol(&field, x, y) || collapseExist
+						collapseExist = removeVariantInBox(&field, x, y) || collapseExist
+					}
 				} else if (field[x][y] & v_all) == v_clear {
 					// если в битах вариантов стало чисто значит
-					// сюда не подходит ни одно число
+					// сюда не подходит ни одно число, следовательно решения нету
+
 					fmt.Println("Error")
 					return
-				} else if isSingleVariant(field[x][y]) {
-					// поставить бит отвечающий за окей
-					// --------------------------------
-					// число     0000 0000 0000 0100
-					// операция  битовое или
-					// v_ok      0000 0010 0000 0000
-					// результат 0000 0010 0000 0100
-					field[x][y] |= v_ok
-
-					collapseExist = removeVariantInRow(&field, x, y) || collapseExist
-					collapseExist = removeVariantInCol(&field, x, y) || collapseExist
-					collapseExist = removeVariantInBox(&field, x, y) || collapseExist
 				}
 			}
 		}
 	}
 
 	printField(field)
+	printHumanVariant(field)
 }
 
 // __________________________________________________________________________SUB-FUNCTIONS
@@ -68,9 +69,9 @@ func main() {
 // удаляет найденый вариант ячейки во всей строке кроме самой ячейки
 // Параметры:
 //
-//	field: поле судоку
-//	x: координата X ячейки найденого варианта
-//	y: координата Y ячейки найденого варианта
+//	field: адрес поля судоку
+//	x: текст
+//	y: текст
 func removeVariantInRow(field *[9][9]uint16, x, y uint8) bool {
 	collapseExist := false
 
@@ -208,4 +209,30 @@ func printField(field [9][9]uint16) {
 	fmt.Println(field[6])
 	fmt.Println(field[7])
 	fmt.Println(field[8])
+}
+
+func printHumanVariant(field [9][9]uint16) {
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 9; x++ {
+			if x%3 == 0 && x > 0 {
+				fmt.Print("| ")
+			}
+			if field[y][x] != v_all {
+				for i := 0; i < 9; i++ {
+					if field[y][x]&1 == 1 {
+						fmt.Printf("%d ", i+1)
+						break
+					}
+					field[y][x] >>= 1
+				}
+			} else {
+				fmt.Print(". ")
+			}
+
+		}
+		fmt.Println()
+		if y%3 == 2 && y < 8 {
+			fmt.Println("---------------------")
+		}
+	}
 }
